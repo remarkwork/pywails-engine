@@ -9,9 +9,9 @@ func TestInstallCommand(t *testing.T) {
 	cases := map[string]string{
 		"ID=manjaro\nID_LIKE=arch\n":                archInstall,
 		"ID=linuxmint\nID_LIKE=\"ubuntu debian\"\n": debianInstall,
-		"ID=fedora\n":                               fedoraInstall,
+		"ID=fedora\n": fedoraInstall,
 		"ID=rocky\nID_LIKE=\"rhel centos fedora\"\n": fedoraInstall,
-		"ID=arch\n":                                 archInstall,
+		"ID=arch\n": archInstall,
 	}
 	for release, want := range cases {
 		got, ok := InstallCommand(ParseOSRelease(strings.NewReader(release)))

@@ -15,6 +15,7 @@ import (
 
 	"github.com/remarkwork/pywails-engine/internal/bundle"
 	"github.com/remarkwork/pywails-engine/internal/config"
+	"github.com/remarkwork/pywails-engine/internal/storage"
 )
 
 func main() {
@@ -26,6 +27,7 @@ func main() {
 
 func run() error {
 	root := flag.String("root", "", "directory containing app.json and web")
+	appDirFlag := flag.String("app-dir", "", "directory of the executable the user started")
 	flag.Parse()
 
 	source, closeSource, err := openSource(*root)
@@ -46,6 +48,14 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	appDir, err := resolveAppDir(*appDirFlag)
+	if err != nil {
+		return err
+	}
+	store, err := storage.Open(cfg.Storage.Location, cfg.Storage.Directory, appDir)
+	if err != nil {
+		return err
+	}
 
 	return wails.Run(&options.App{
 		Title:         cfg.Title,
@@ -58,6 +68,7 @@ func run() error {
 		AlwaysOnTop:   cfg.AlwaysOnTop,
 		Fullscreen:    cfg.Fullscreen,
 		AssetServer:   &assetserver.Options{Assets: web},
+		Bind:          []interface{}{store},
 		Linux:         &linux.Options{Icon: icon},
 	})
 }
@@ -79,6 +90,22 @@ func openSource(root string) (fs.FS, func() error, error) {
 		return nil, nil, err
 	}
 	return os.DirFS(assetRoot(filepath.Dir(exe))), noClose, nil
+}
+
+func resolveAppDir(flagValue string) (string, error) {
+	if flagValue != "" {
+		return flagValue, nil
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	dir := filepath.Dir(exe)
+	contents := filepath.Dir(dir)
+	if filepath.Base(dir) == "MacOS" && filepath.Base(contents) == "Contents" {
+		return filepath.Dir(filepath.Dir(contents)), nil
+	}
+	return dir, nil
 }
 
 func assetRoot(dir string) string {

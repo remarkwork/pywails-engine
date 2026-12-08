@@ -31,18 +31,18 @@ func main() {
 }
 
 func run() int {
-	root, err := resolveRoot()
+	exe, err := os.Executable()
 	if err != nil {
 		return fail(err)
 	}
-	return launch(filepath.Join(root, "engine"), root)
+	root, err := resolveRoot(exe)
+	if err != nil {
+		return fail(err)
+	}
+	return launch(filepath.Join(root, "engine"), root, filepath.Dir(exe))
 }
 
-func resolveRoot() (string, error) {
-	exe, err := os.Executable()
-	if err != nil {
-		return "", err
-	}
+func resolveRoot(exe string) (string, error) {
 	payload, err := bundle.OpenPayload(exe)
 	if errors.Is(err, bundle.ErrNoPayload) {
 		return filepath.Dir(exe), nil
@@ -54,9 +54,9 @@ func resolveRoot() (string, error) {
 	return bundle.Unpack(payload)
 }
 
-func launch(engine, root string) int {
+func launch(engine, root, appDir string) int {
 	head := &headWriter{}
-	cmd := exec.Command(engine, "--root", root)
+	cmd := exec.Command(engine, "--root", root, "--app-dir", appDir)
 	cmd.Stdin = os.Stdin
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = io.MultiWriter(os.Stderr, head)
